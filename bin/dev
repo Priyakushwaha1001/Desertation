@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Start Rails + Flask stack via Docker Compose (same as `make up`)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+exec docker compose up --build "$@"
