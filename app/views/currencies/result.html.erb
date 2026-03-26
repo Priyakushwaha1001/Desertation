@@ -1,0 +1,122 @@
+<% result       = local_assigns[:result] || {} %>
+<% original_img = local_assigns[:original_image] %>
+<% has_error    = result["error"].present? %>
+<% prediction   = result["prediction"] %>
+<% confidence   = result["confidence"].to_f %>
+<% pct          = (confidence * 100).round(1) %>
+<% top5         = result["top_5"] || [] %>
+<% gradcam_b64  = result["gradcam_b64"] %>
+<% model_name   = result["model"] %>
+
+<%# ── Back link ── %>
+<div style="margin-bottom:1rem;">
+  <%= link_to root_path, style: "color:var(--teal-dk); text-decoration:none; font-weight:600; font-size:.9rem;" do %>
+    ← Back to upload
+  <% end %>
+</div>
+
+<% if has_error %>
+  <div class="alert alert-error">
+    <strong>Error:</strong> <%= result["error"] %>
+  </div>
+<% else %>
+
+  <%# ── Top result card ── %>
+  <div class="card">
+    <h2>Recognition Result</h2>
+    <div class="result-header">
+      <div class="confidence-ring" style="--pct:<%= pct %>;">
+        <%= pct %>%
+      </div>
+      <div>
+        <div class="top-prediction"><%= prediction %></div>
+        <div class="sub-prediction">
+          Confidence: <strong><%= pct %>%</strong>
+          &bull; Model: <strong><%= model_name %></strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%# ── Top-5 probabilities ── %>
+  <% if top5.any? %>
+  <div class="card">
+    <h2>Top-5 Predictions</h2>
+    <ul class="bar-list">
+      <% top5.each_with_index do |item, i| %>
+        <li>
+          <span style="<%= i == 0 ? 'font-weight:700; color:var(--teal-dk);' : '' %>">
+            <%= item["label"] %>
+          </span>
+          <div class="bar-bg">
+            <div class="bar-fill" style="width:<%= item['percentage'] %>%;"></div>
+          </div>
+          <span class="bar-pct"><%= item["percentage"] %>%</span>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+  <% end %>
+
+  <%# ── Images: original + Grad-CAM side by side ── %>
+  <div class="card">
+    <h2>Visual Analysis</h2>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.25rem; align-items:start;">
+
+      <%# Original -%>
+      <div>
+        <p style="font-weight:600; color:var(--mid); margin-bottom:.5rem; font-size:.9rem;">
+          Input Image
+        </p>
+        <% if original_img.respond_to?(:read) %>
+          <% original_img.rewind %>
+          <% b64_orig = Base64.strict_encode64(original_img.read) %>
+          <% mime = original_img.content_type || "image/jpeg" %>
+          <img src="data:<%= mime %>;base64,<%= b64_orig %>"
+               style="max-width:100%; border-radius:8px; box-shadow:var(--shadow);"
+               alt="Input">
+        <% elsif original_img.is_a?(String) && original_img.start_with?("data:") %>
+          <img src="<%= original_img %>"
+               style="max-width:100%; border-radius:8px; box-shadow:var(--shadow);"
+               alt="Input">
+        <% end %>
+      </div>
+
+      <%# Grad-CAM -%>
+      <div>
+        <p style="font-weight:600; color:var(--mid); margin-bottom:.5rem; font-size:.9rem;">
+          Grad-CAM Heatmap
+        </p>
+        <% if gradcam_b64.present? %>
+          <img src="data:image/png;base64,<%= gradcam_b64 %>"
+               style="max-width:100%; border-radius:8px; box-shadow:var(--shadow);"
+               alt="Grad-CAM">
+          <div class="gradcam-legend">
+            <span>
+              <span class="legend-swatch" style="background:#0000ff;"></span> Low activation
+            </span>
+            <span>
+              <span class="legend-swatch" style="background:#ff0000;"></span> High activation
+            </span>
+          </div>
+          <p style="font-size:.8rem; color:var(--mid); margin-top:.5rem; text-align:center;">
+            Red regions most influenced the classification decision.
+          </p>
+        <% else %>
+          <div style="display:flex; align-items:center; justify-content:center;
+               height:180px; background:var(--grey); border-radius:8px;
+               color:var(--mid); font-size:.9rem;">
+            Grad-CAM unavailable
+          </div>
+        <% end %>
+      </div>
+
+    </div>
+  </div>
+
+<% end %>
+
+<%# ── Try another ── %>
+<div style="text-align:center; margin-top:.5rem;">
+  <%= link_to "Identify Another Note", root_path, class: "btn btn-primary" %>
+</div>
