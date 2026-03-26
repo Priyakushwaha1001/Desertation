@@ -1,0 +1,35 @@
+# Rails
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+/tmp/pids/*
+!/tmp/pids/.keep
+/storage/*
+!/storage/.keep
+/vendor/bundle
+/node_modules
+/.bundle
+
+# SQLite (local dev DB)
+/db/*.sqlite3
+/db/*.sqlite3-*
+
+# Python / ML
+ml_training/__pycache__/
+ml_training/**/__pycache__/
+*.py[cod]
+*$py.class
+ml_training/.venv/
+ml_training/venv/
+ml_training/data/
+ml_training/saved_models/
+ml_training/logs/
+ml_training/results/
+*.pth
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
