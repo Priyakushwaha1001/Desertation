@@ -1,0 +1,9 @@
+data
+saved_models
+logs
+results
+__pycache__
+*.pyc
+.venv
+venv
+*.pth

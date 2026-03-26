@@ -1,0 +1,23 @@
+services:
+  web:
+    build: .
+    command: bundle exec rails server -b 0.0.0.0 -p 3000
+    ports:
+      - "3000:3000"
+    environment:
+      PYTHON_API_URL: http://ml:5001
+      RAILS_ENV: development
+    depends_on:
+      - ml
+    volumes:
+      - .:/app
+
+  ml:
+    build:
+      context: ./ml_training
+      dockerfile: Dockerfile
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./ml_training:/ml_training
+    working_dir: /ml_training

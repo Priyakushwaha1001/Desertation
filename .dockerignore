@@ -1,0 +1,13 @@
+.git
+.gitignore
+log
+tmp
+vendor
+node_modules
+storage
+ml_training/data
+ml_training/saved_models
+ml_training/logs
+ml_training/results
+**/__pycache__
+*.pth
