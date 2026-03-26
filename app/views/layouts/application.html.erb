@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Currency Recognition — Priya Kushwaha MSc AI</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --teal:    #00897b;
+      --teal-dk: #00695c;
+      --teal-lt: #e0f2f1;
+      --grey:    #f5f5f5;
+      --dark:    #212121;
+      --mid:     #616161;
+      --white:   #ffffff;
+      --radius:  8px;
+      --shadow:  0 2px 12px rgba(0,0,0,0.10);
+    }
+    body { font-family: 'Segoe UI', system-ui, sans-serif;
+           background: var(--grey); color: var(--dark); min-height: 100vh; }
+
+    /* ── Nav ── */
+    nav {
+      background: var(--teal);
+      color: var(--white);
+      padding: 0 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      height: 56px;
+      box-shadow: var(--shadow);
+    }
+    nav .brand { font-weight: 700; font-size: 1.1rem; letter-spacing: .02em; }
+    nav .sub   { opacity: .8; font-size: .85rem; }
+
+    /* ── Main ── */
+    main { max-width: 920px; margin: 0 auto; padding: 2rem 1rem; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .card h2 { color: var(--teal-dk); margin-bottom: 1rem; font-size: 1.15rem; }
+
+    /* ── Status badge ── */
+    .badge {
+      display: inline-block;
+      padding: .25rem .65rem;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 600;
+    }
+    .badge-ok   { background: #c8e6c9; color: #2e7d32; }
+    .badge-warn { background: #fff9c4; color: #f57f17; }
+    .badge-err  { background: #ffcdd2; color: #c62828; }
+
+    /* ── Upload zone ── */
+    .upload-zone {
+      border: 2px dashed #b2dfdb;
+      border-radius: var(--radius);
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .upload-zone:hover, .upload-zone.dragover { background: var(--teal-lt); }
+    .upload-zone p  { color: var(--mid); margin-top: .5rem; font-size: .9rem; }
+    .upload-zone input[type=file] { display: none; }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: .5rem; margin-bottom: 1.25rem; }
+    .tab-btn {
+      padding: .5rem 1.25rem;
+      border: 2px solid var(--teal);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--teal-dk);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: .9rem;
+      transition: background .15s, color .15s;
+    }
+    .tab-btn.active, .tab-btn:hover {
+      background: var(--teal); color: var(--white);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* ── Camera ── */
+    #camera-preview {
+      width: 100%; max-width: 480px; border-radius: var(--radius);
+      display: block; margin: 0 auto 1rem;
+      background: #000;
+    }
+    #camera-snapshot { display: none; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .55rem 1.4rem;
+      border-radius: 999px;
+      border: none; cursor: pointer;
+      font-weight: 600; font-size: .92rem;
+      transition: opacity .15s, transform .1s;
+    }
+    .btn:hover { opacity: .9; transform: translateY(-1px); }
+    .btn-primary   { background: var(--teal);    color: var(--white); }
+    .btn-secondary { background: var(--teal-lt); color: var(--teal-dk); }
+    .btn-danger    { background: #ef9a9a;          color: #b71c1c; }
+
+    /* ── Image preview ── */
+    #preview-img {
+      max-width: 100%; max-height: 300px;
+      border-radius: var(--radius);
+      display: none; margin: 1rem auto; display: block;
+    }
+
+    /* ── Results ── */
+    .result-header { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .confidence-ring {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: conic-gradient(var(--teal) calc(var(--pct) * 1%), #e0e0e0 0);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .top-prediction { font-size: 1.5rem; font-weight: 700; color: var(--teal-dk); }
+    .sub-prediction { color: var(--mid); font-size: .9rem; margin-top: .25rem; }
+
+    /* ── Top-5 bar chart ── */
+    .bar-list { list-style: none; margin-top: 1rem; }
+    .bar-list li {
+      display: grid;
+      grid-template-columns: 180px 1fr 3.5rem;
+      align-items: center;
+      gap: .6rem;
+      margin-bottom: .5rem;
+      font-size: .88rem;
+    }
+    .bar-bg { background: #e0e0e0; border-radius: 999px; height: 10px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--teal); }
+    .bar-pct { text-align: right; font-weight: 600; color: var(--teal-dk); }
+
+    /* ── Grad-CAM ── */
+    .gradcam-container { text-align: center; margin-top: 1rem; }
+    .gradcam-container img {
+      max-width: 100%; max-height: 400px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .gradcam-legend {
+      display: flex; justify-content: center; gap: 1.5rem;
+      margin-top: .75rem; font-size: .82rem; color: var(--mid);
+    }
+    .legend-swatch {
+      width: 16px; height: 16px; border-radius: 3px; display: inline-block;
+    }
+
+    /* ── Loading spinner ── */
+    .spinner {
+      display: none;
+      width: 40px; height: 40px;
+      border: 4px solid #b2dfdb;
+      border-top-color: var(--teal);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      margin: 1rem auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Error/warning banners ── */
+    .alert {
+      padding: .85rem 1.25rem;
+      border-radius: var(--radius);
+      font-size: .92rem;
+      margin-bottom: 1rem;
+    }
+    .alert-info  { background: #e3f2fd; color: #1565c0; border-left: 4px solid #1565c0; }
+    .alert-error { background: #ffebee; color: #c62828; border-left: 4px solid #c62828; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--mid);
+      font-size: .82rem;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="brand">Currency Note Recognition</span>
+  <span class="sub">MSc Artificial Intelligence — University of East London</span>
+</nav>
+
+<main>
+  <%= yield %>
+</main>
+
+<footer>
+  Priya Lalbahadur Kushwaha &bull; Student ID 2951604 &bull;
+  Supervisor: Muhammad Abubakar Alhassan &bull; Module CN7000
+</footer>
+
+<%= javascript_importmap_tags %>
+</body>
+</html>
